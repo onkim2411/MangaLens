@@ -73,9 +73,9 @@ public final class Translator {
                 .put("contents", new JSONArray().put(new JSONObject().put("role", "user").put("parts", parts)))
                 .put("generationConfig", new JSONObject().put("responseMimeType", "application/json"));
         Map<String, String> h = new LinkedHashMap<>();
-        h.put("x-goog-api-key", key);
+        // 키를 주소 뒤에 붙이는 방식 (새 형식 AQ. 키도 이 방식으로 확인됨)
         String url = "https://generativelanguage.googleapis.com/v1beta/models/"
-                + URLEncoder.encode(model, "UTF-8") + ":generateContent";
+                + URLEncoder.encode(model, "UTF-8") + ":generateContent?key=" + URLEncoder.encode(key, "UTF-8");
         JSONObject res = new JSONObject(post(url, h, body.toString(), "Gemini"));
         JSONArray cands = res.optJSONArray("candidates");
         if (cands == null || cands.length() == 0) return "[]";
