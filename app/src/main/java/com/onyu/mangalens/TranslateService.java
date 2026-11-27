@@ -63,7 +63,7 @@ public class TranslateService extends Service {
     // 변화 감지용 축소 화면 크기와 기준값
     private static final int TW = 36, TH = 72;
     private static final int CELL_DIFF = 18;        // 칸 하나가 '바뀌었다'고 볼 밝기 차이
-    private static final float MOVING = 0.01f;      // 프레임 사이 이만큼 바뀌면 아직 움직이는 중
+    private static final float MOVING = 0.03f;      // 기준 화면보다 이만큼 바뀌면 아직 움직이는 중 (작은 광고 애니메이션은 무시)
     private static final float CHANGED = 0.05f;     // 번역 당시 화면과 이만큼 다르면 새 화면
     private static final long STABLE_MS = 650;      // 이만큼 멈춰 있으면 번역 시작
     private static final long SETTLE_MS = 700;      // 번역을 그린 뒤 기준 화면을 다시 잡는 시간
@@ -99,6 +99,7 @@ public class TranslateService extends Service {
     private int jobId = 0;
     private boolean paused = false;
     private long lastErrToast = 0;
+    private volatile boolean shownEmptyHint = false;
     private final LinkedList<CacheEntry> cache = new LinkedList<>();
 
     private static final class CacheEntry {
@@ -252,8 +253,11 @@ public class TranslateService extends Service {
         rawTime = now;
         rawThumb = thumb;
 
-        if (prevThumb != null && diffFraction(prevThumb, thumb) > MOVING) lastMove = now;
-        prevThumb = thumb;
+        // 프레임끼리가 아니라 '움직임 기준 화면'과 비교: 광고처럼 작은 부분만 계속 움직이면 멈춘 걸로 봄
+        if (prevThumb == null || diffFraction(prevThumb, thumb) > MOVING) {
+            prevThumb = thumb;
+            lastMove = now;
+        }
 
         if (paused) return;
         if (state == SETTLING) {
@@ -295,7 +299,7 @@ public class TranslateService extends Service {
         jobId++;
         state = CHANGING;
         clearedAt = SystemClock.uptimeMillis();
-        main.post(() -> { clearOverlay(); setBubble(paused ? "정지" : "번역"); });
+        main.post(() -> { clearOverlay(); setBubble(paused ? "정지" : "대기"); });
     }
 
     private void step(long now) {
@@ -311,6 +315,18 @@ public class TranslateService extends Service {
     private void startTranslate() {
         final int[] thumb = rawThumb;
         refThumb = thumb;
+
+        // 화면이 통째로 검은색이면 캡처가 막힌 것(시크릿 탭, 보안 화면 등)
+        int max = 0;
+        for (int v : thumb) max = Math.max(max, v);
+        if (max < 12) {
+            state = SHOWN;
+            main.post(() -> {
+                setBubble("검정");
+                Toast.makeText(this, "화면이 검게 캡처돼요. 시크릿 탭이나 보안 앱은 번역할 수 없어요.", Toast.LENGTH_LONG).show();
+            });
+            return;
+        }
 
         for (CacheEntry ce : cache) {
             if (diffFraction(ce.thumb, thumb) < 0.01f) {
@@ -349,7 +365,15 @@ public class TranslateService extends Service {
         state = SETTLING;
         settleUntil = SystemClock.uptimeMillis() + SETTLE_MS;
         final List<Translator.Item> copy = new ArrayList<>(items);
-        main.post(() -> { drawOverlay(copy); setBubble("번역"); });
+        main.post(() -> {
+            drawOverlay(copy);
+            // 동그라미에 찾은 말풍선 개수 표시 (0이면 글자를 못 찾은 것)
+            setBubble(copy.size() + "개");
+            if (copy.isEmpty() && !shownEmptyHint) {
+                shownEmptyHint = true;
+                Toast.makeText(this, "이 화면에서 번역할 글자를 못 찾았어요.", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void onError(int id, Exception e) {
