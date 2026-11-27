@@ -12,6 +12,7 @@ public final class Prefs {
     public static final String CLAUDE_MODEL = "claudeModel";
     public static final String MEMO = "memo";
     public static final String SFX = "sfx";
+    public static final String MODE = "mode";            // "panel" | "overlay"
 
     public static final String DEF_GEMINI_MODEL = "gemini-flash-latest";
     public static final String DEF_CLAUDE_MODEL = "claude-sonnet-5-5";

@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
     private RadioButton rGemini, rClaude;
     private EditText geminiKey, geminiModel, claudeKey, claudeModel, memo;
     private CheckBox sfx;
+    private RadioButton rPanel, rOverlay;
     private LinearLayout geminiBox, claudeBox;
     private Button startBtn;
 
@@ -113,6 +114,13 @@ public class MainActivity extends Activity {
 
         rg.setOnCheckedChangeListener((g, id) -> updateBoxes());
 
+        label(col, "보여주는 방식", true, 17);
+        RadioGroup mg = new RadioGroup(this);
+        rPanel = new RadioButton(this); rPanel.setText("화면 아래에 줄글로 (말풍선엔 번호만)"); rPanel.setId(View.generateViewId());
+        rOverlay = new RadioButton(this); rOverlay.setText("말풍선 위에 덮어씌우기"); rOverlay.setId(View.generateViewId());
+        mg.addView(rPanel); mg.addView(rOverlay);
+        col.addView(mg);
+
         label(col, "번역 방식", true, 17);
         sfx = new CheckBox(this);
         sfx.setText("효과음(의성어·의태어)도 번역");
@@ -181,6 +189,9 @@ public class MainActivity extends Activity {
         claudeModel.setText(p.getString(Prefs.CLAUDE_MODEL, Prefs.DEF_CLAUDE_MODEL));
         memo.setText(p.getString(Prefs.MEMO, ""));
         sfx.setChecked(p.getBoolean(Prefs.SFX, false));
+        boolean overlayMode = "overlay".equals(p.getString(Prefs.MODE, "panel"));
+        rPanel.setChecked(!overlayMode);
+        rOverlay.setChecked(overlayMode);
         updateBoxes();
     }
 
@@ -193,6 +204,7 @@ public class MainActivity extends Activity {
                 .putString(Prefs.CLAUDE_MODEL, claudeModel.getText().toString().trim())
                 .putString(Prefs.MEMO, memo.getText().toString())
                 .putBoolean(Prefs.SFX, sfx.isChecked())
+                .putString(Prefs.MODE, rOverlay.isChecked() ? "overlay" : "panel")
                 .apply();
     }
 

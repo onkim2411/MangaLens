@@ -87,6 +87,9 @@ public class TranslateService extends Service {
     private FrameLayout overlay;
     private TextView bubble;
     private WindowManager.LayoutParams bubbleLp;
+    private boolean panelMode = true;
+    private android.widget.ScrollView panel;
+    private TextView panelText;
 
     // 아래 필드는 cap 스레드에서만 사용
     private Image pending;
@@ -447,6 +450,31 @@ public class TranslateService extends Service {
         if (Build.VERSION.SDK_INT >= 30) lp.setFitInsetsTypes(0);
         wm.addView(overlay, lp);
 
+        panelMode = !"overlay".equals(Prefs.get(this).getString(Prefs.MODE, "panel"));
+        if (panelMode) {
+            // 화면 아래 번역문 패널 (안에서 스크롤 가능)
+            panel = new android.widget.ScrollView(this);
+            GradientDrawable pbg = new GradientDrawable();
+            pbg.setColor(0xF01E1E28);
+            pbg.setCornerRadii(new float[]{dp(16), dp(16), dp(16), dp(16), 0, 0, 0, 0});
+            panel.setBackground(pbg);
+            panelText = new TextView(this);
+            panelText.setTextColor(Color.WHITE);
+            panelText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            panelText.setLineSpacing(dp(4), 1f);
+            panelText.setPadding(dp(16), dp(12), dp(16), dp(16));
+            panel.addView(panelText);
+            WindowManager.LayoutParams plp = new WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    Math.round(getResources().getDisplayMetrics().heightPixels * 0.3f),
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                    PixelFormat.TRANSLUCENT);
+            plp.gravity = Gravity.BOTTOM;
+            panel.setVisibility(View.GONE);
+            wm.addView(panel, plp);
+        }
+
         bubble = new TextView(this);
         bubble.setTextColor(Color.WHITE);
         bubble.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -503,8 +531,15 @@ public class TranslateService extends Service {
         if (bubble != null) bubble.setText(s);
     }
 
+    private static final String NUMS = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳";
+
+    private static String num(int i) {
+        return i < NUMS.length() ? String.valueOf(NUMS.charAt(i)) : "(" + (i + 1) + ")";
+    }
+
     private void clearOverlay() {
         if (overlay != null) overlay.removeAllViews();
+        if (panel != null) panel.setVisibility(View.GONE);
     }
 
     private void drawOverlay(List<Translator.Item> items) {
@@ -512,6 +547,7 @@ public class TranslateService extends Service {
         overlay.removeAllViews();
         int[] loc = new int[2];
         overlay.getLocationOnScreen(loc);
+        if (panelMode) { drawPanel(items, loc); return; }
         float sx = screenW / 1000f, sy = screenH / 1000f;
         int minW = dp(44), minH = dp(26);
         for (Translator.Item it : items) {
@@ -548,6 +584,40 @@ public class TranslateService extends Service {
         }
     }
 
+    /** 줄글 모드: 말풍선엔 작은 번호만, 번역문은 아래 패널에. */
+    private void drawPanel(List<Translator.Item> items, int[] loc) {
+        if (panel == null) return;
+        if (items.isEmpty()) { panel.setVisibility(View.GONE); return; }
+        float sx = screenW / 1000f, sy = screenH / 1000f;
+        StringBuilder sb = new StringBuilder();
+        int size = dp(24);
+        for (int i = 0; i < items.size(); i++) {
+            Translator.Item it = items.get(i);
+            if (i > 0) sb.append("\n");
+            sb.append(num(i)).append("  ").append(it.tr);
+
+            TextView mk = new TextView(this);
+            mk.setText(String.valueOf(i + 1));
+            mk.setTextColor(Color.WHITE);
+            mk.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            mk.setTypeface(Typeface.DEFAULT_BOLD);
+            mk.setGravity(Gravity.CENTER);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setShape(GradientDrawable.OVAL);
+            bg.setColor(0xFFE5484D);
+            mk.setBackground(bg);
+            FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(size, size);
+            int x = Math.round(it.x1 * sx) - size / 2; // 말풍선 오른쪽 위 모서리 (세로쓰기는 오른쪽부터 읽음)
+            int y = Math.round(it.y0 * sy) - size / 2;
+            flp.leftMargin = Math.max(0, Math.min(screenW - size, x)) - loc[0];
+            flp.topMargin = Math.max(0, Math.min(screenH - size, y)) - loc[1];
+            overlay.addView(mk, flp);
+        }
+        panelText.setText(sb.toString());
+        panel.scrollTo(0, 0);
+        panel.setVisibility(View.VISIBLE);
+    }
+
     /* ---------------- 정리 ---------------- */
 
     @Override
@@ -573,6 +643,8 @@ public class TranslateService extends Service {
         net.shutdownNow();
         try { if (overlay != null) wm.removeView(overlay); } catch (Exception ignored) {}
         try { if (bubble != null) wm.removeView(bubble); } catch (Exception ignored) {}
+        try { if (panel != null) wm.removeView(panel); } catch (Exception ignored) {}
+        panel = null;
         overlay = null;
         bubble = null;
         super.onDestroy();
