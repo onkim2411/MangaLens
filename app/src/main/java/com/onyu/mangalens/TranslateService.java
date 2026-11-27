@@ -75,7 +75,7 @@ public class TranslateService extends Service {
     private final Handler main = new Handler(Looper.getMainLooper());
     private HandlerThread capThread;
     private Handler cap;
-    private final ExecutorService net = Executors.newSingleThreadExecutor();
+    private final ExecutorService net = Executors.newFixedThreadPool(2);
 
     private MediaProjection projection;
     private MediaProjection.Callback projectionCb;
@@ -96,7 +96,9 @@ public class TranslateService extends Service {
     private int[] prevThumb, refThumb, rawThumb;
     private long lastMove, settleUntil, clearedAt;
     private int state = CHANGING;
-    private int jobId = 0;
+    private volatile int jobId = 0;
+    private long translateStart = 0;
+    private int lastShownSec = -1;
     private boolean paused = false;
     private long lastErrToast = 0;
     private volatile boolean shownEmptyHint = false;
@@ -305,6 +307,14 @@ public class TranslateService extends Service {
     private void step(long now) {
         if (paused) return;
         if (state == SETTLING && now > settleUntil) state = SHOWN;
+        if (state == TRANSLATING) {
+            // 번역 기다리는 시간을 동그라미에 초 단위로 표시
+            final int sec = (int) ((now - translateStart) / 1000);
+            if (sec != lastShownSec) {
+                lastShownSec = sec;
+                main.post(() -> setBubble("…" + sec + "s"));
+            }
+        }
         if (state == CHANGING && raw != null && rawThumb != null
                 && now - lastMove > STABLE_MS
                 && rawTime > clearedAt + 150) {
@@ -342,7 +352,11 @@ public class TranslateService extends Service {
         state = TRANSLATING;
         main.post(() -> setBubble("…"));
         final SharedPreferences p = Prefs.get(this);
+        translateStart = SystemClock.uptimeMillis();
+        lastShownSec = -1;
         net.execute(() -> {
+            // 그새 화면이 바뀌어 필요 없어진 요청은 보내지 않음
+            if (id != jobId) { shot.recycle(); return; }
             try {
                 List<Translator.Item> items = Translator.translate(p, shot);
                 shot.recycle();
