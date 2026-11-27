@@ -398,7 +398,14 @@ public class TranslateService extends Service {
         state = SHOWN; // 다음에 화면이 바뀔 때 다시 시도
         long now = SystemClock.uptimeMillis();
         final String msg = e.getMessage() == null ? e.toString() : e.getMessage();
-        main.post(() -> setBubble("!"));
+        main.post(() -> {
+            setBubble("!");
+            // 오류 내용을 패널에 남겨서 캡처할 수 있게
+            if (panel != null && panelText != null) {
+                panelText.setText("⚠ 번역 오류\n" + msg);
+                panel.setVisibility(View.VISIBLE);
+            }
+        });
         if (now - lastErrToast > 8000) {
             lastErrToast = now;
             main.post(() -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show());
