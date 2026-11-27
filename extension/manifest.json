@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "만화 번역 오버레이",
+  "version": "1.1.0",
+  "description": "웹페이지의 만화 이미지 위에 한국어 번역을 덧씌워 보여줍니다.",
+  "permissions": ["storage", "unlimitedStorage", "contextMenus", "scripting", "activeTab", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html", "default_title": "만화 번역 오버레이" },
+  "options_page": "options.html",
+  "content_scripts": [
+    { "matches": ["<all_urls>"], "js": ["content.js"], "css": ["content.css"], "run_at": "document_idle" }
+  ],
+  "commands": {
+    "toggle-auto": {
+      "suggested_key": { "default": "Alt+Shift+T" },
+      "description": "이 페이지 자동 번역 켜기/끄기"
+    },
+    "toggle-visible": {
+      "suggested_key": { "default": "Alt+Shift+H" },
+      "description": "번역 숨기기/보이기"
+    }
+  }
+}

@@ -36,5 +36,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk MangaLens.apk
+          (cd extension && zip -r ../MangaOverlay-extension.zip .)
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest MangaLens.apk --title "만화 번역 렌즈 최신판" --notes "휴대폰에서 MangaLens.apk를 눌러 받은 뒤 설치하세요."
+          gh release create latest MangaLens.apk MangaOverlay-extension.zip --title "만화 번역 최신판" --notes "Quetta 브라우저용: MangaOverlay-extension.zip / 안드로이드 앱: MangaLens.apk"

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>만화 번역 오버레이 — 설정</title>
+<style>
+  body { max-width: 640px; margin: 32px auto; padding: 0 20px; font-family: "Malgun Gothic", sans-serif; font-size: 14px; color: #222; line-height: 1.6; }
+  h1 { font-size: 20px; }
+  fieldset { border: 1px solid #dde; border-radius: 10px; margin: 16px 0; padding: 12px 16px; }
+  legend { font-weight: 700; padding: 0 6px; }
+  label { display: block; margin: 10px 0 4px; font-weight: 600; }
+  input[type=text], input[type=password], input[type=number], select, textarea {
+    width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #ccd; border-radius: 6px; font: inherit;
+  }
+  textarea { min-height: 90px; }
+  .small { color: #777; font-size: 12.5px; }
+  .row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+  .row label { margin: 0; font-weight: 500; }
+  button { padding: 9px 18px; border: 0; border-radius: 8px; background: #3f6df6; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  button.sub { background: #eef0f5; color: #333; font-weight: 500; }
+  #msg { margin-left: 10px; color: #2a8a4a; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+  <h1>만화 번역 오버레이 — 설정</h1>
+
+  <fieldset>
+    <legend>번역 AI</legend>
+    <label for="provider">사용할 AI</label>
+    <select id="provider">
+      <option value="gemini">Google Gemini</option>
+      <option value="claude">Anthropic Claude</option>
+    </select>
+
+    <div id="gemini-box">
+      <label for="geminiKey">Gemini API 키</label>
+      <input type="password" id="geminiKey" placeholder="AIza…">
+      <div class="small">Google AI Studio(aistudio.google.com) → Get API key에서 발급</div>
+      <label for="geminiModel">모델 이름</label>
+      <input type="text" id="geminiModel">
+      <div class="small">기본값 gemini-flash-latest는 항상 최신 Flash 모델을 가리켜요.</div>
+    </div>
+
+    <div id="claude-box" class="hidden">
+      <label for="claudeKey">Claude API 키</label>
+      <input type="password" id="claudeKey" placeholder="sk-ant-…">
+      <div class="small">Claude Console(console.anthropic.com) → API Keys에서 발급</div>
+      <label for="claudeModel">모델 이름</label>
+      <input type="text" id="claudeModel">
+    </div>
+    <div class="small" style="margin-top:8px">키는 이 컴퓨터의 크롬 안에만 저장되고, 이미지는 선택한 AI 회사로만 보내져요.</div>
+  </fieldset>
+
+  <fieldset>
+    <legend>보여주는 방식</legend>
+    <label for="displayMode">번역문 위치</label>
+    <select id="displayMode">
+      <option value="below">이미지 밑에 줄글로 (말풍선엔 번호만)</option>
+      <option value="overlay">말풍선 위에 덮어씌우기</option>
+    </select>
+    <label for="autoSites">자동 번역할 사이트 (한 줄에 하나)</label>
+    <textarea id="autoSites" placeholder="예) tezukaosamu.net"></textarea>
+    <div class="small">여기 적힌 사이트에 들어가면 버튼을 누르지 않아도 바로 번역해요.</div>
+  </fieldset>
+
+  <fieldset>
+    <legend>번역 방식</legend>
+    <label for="targetLang">번역할 언어</label>
+    <input type="text" id="targetLang">
+    <div class="row"><input type="checkbox" id="includeSfx"><label for="includeSfx">효과음(의성어·의태어)도 번역</label></div>
+    <label for="memo">작품 메모 (선택)</label>
+    <textarea id="memo" placeholder="예) 주인공 이름은 '하루키'로 표기. 선배는 후배에게 반말, 후배는 선배에게 존댓말. 「先輩」는 '선배'로."></textarea>
+    <div class="small">등장인물 이름 표기, 말투, 용어를 적어 두면 페이지가 바뀌어도 일관되게 번역해요.</div>
+  </fieldset>
+
+  <fieldset>
+    <legend>고급</legend>
+    <label for="minSize">이보다 작은 이미지는 건너뛰기 (픽셀)</label>
+    <input type="number" id="minSize" min="50" max="2000">
+    <div class="small">광고·아이콘·썸네일을 거르기 위한 값이에요. 만화가 번역이 안 되면 낮춰 보세요.</div>
+    <label for="concurrency">동시에 번역할 이미지 수</label>
+    <input type="number" id="concurrency" min="1" max="6">
+    <div class="row" style="margin-top:14px">
+      <button class="sub" id="clearCache">번역 기록(캐시) 비우기</button>
+      <span class="small" id="cacheMsg"></span>
+    </div>
+    <div class="small">한 번 번역한 이미지는 저장해 두었다가 다시 볼 때 바로 보여줘요(요금 절약).</div>
+  </fieldset>
+
+  <button id="save">저장</button><span id="msg"></span>
+<script src="options.js"></script>
+</body>
+</html>

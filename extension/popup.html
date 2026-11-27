@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<style>
+  body { width: 250px; margin: 0; padding: 14px; font-family: "Malgun Gothic", sans-serif; font-size: 13px; color: #222; }
+  h1 { font-size: 15px; margin: 0 0 4px; }
+  #status { color: #666; margin-bottom: 12px; min-height: 18px; }
+  button { display: block; width: 100%; margin: 6px 0; padding: 9px; border: 0; border-radius: 8px; font: inherit; cursor: pointer; background: #eef0f5; }
+  button:hover { background: #e1e5ef; }
+  #auto { background: #3f6df6; color: #fff; font-weight: 700; }
+  #auto.on { background: #d94b4b; }
+  .hint { color: #888; font-size: 11.5px; margin-top: 10px; line-height: 1.5; }
+  #warn { color: #c0392b; font-size: 12px; margin-bottom: 8px; display: none; }
+</style>
+</head>
+<body>
+  <h1>만화 번역 오버레이</h1>
+  <div id="warn">API 키가 없어요. 먼저 설정에서 입력해 주세요.</div>
+  <div id="status">확인 중…</div>
+  <button id="auto">이 페이지 번역 시작</button>
+  <button id="site">이 사이트는 항상 자동 번역</button>
+  <button id="visible">번역 숨기기</button>
+  <button id="clear">번역 지우기</button>
+  <button id="options">설정</button>
+  <div class="hint">
+    "항상 자동 번역"을 켜 두면 그 사이트에 들어가기만 해도 번역이 시작돼요.<br>
+    번역문 줄을 누르면 원문(일본어)과 번갈아 보여요.<br>
+    PC 단축키: Alt+Shift+T 시작/중지, Alt+Shift+H 숨기기
+  </div>
+<script src="popup.js"></script>
+</body>
+</html>

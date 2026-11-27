@@ -1,0 +1,93 @@
+#mto-root {
+  position: fixed !important;
+  top: 0 !important; left: 0 !important;
+  width: 0 !important; height: 0 !important;
+  overflow: visible !important;
+  z-index: 2147483646 !important;
+  pointer-events: none !important;
+}
+#mto-root .mto-wrap {
+  position: absolute; top: 0; left: 0;
+  pointer-events: none;
+  will-change: transform;
+}
+#mto-root .mto-box {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+  padding: 2px 3px;
+  background: rgba(255, 255, 255, 0.96);
+  color: #111;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,0.08);
+  font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  font-weight: 600;
+  line-height: 1.22;
+  text-align: center;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: opacity .15s;
+}
+#mto-root .mto-box span { display: block; max-width: 100%; }
+#mto-root .mto-box.mto-peek { opacity: 0.08; }
+#mto-root .mto-box:hover { box-shadow: 0 0 0 2px #4a7cff; }
+#mto-root .mto-badge {
+  position: absolute; top: 6px; right: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font: 600 12px/1.4 "Malgun Gothic", sans-serif;
+  color: #fff;
+  background: rgba(40, 40, 60, 0.85);
+  pointer-events: auto;
+  white-space: nowrap;
+}
+#mto-root .mto-badge.mto-err { background: #d93636; cursor: pointer; }
+#mto-root .mto-badge.mto-none { background: rgba(90, 90, 90, 0.8); }
+#mto-toast {
+  position: fixed !important;
+  right: 16px; bottom: 16px;
+  z-index: 2147483647 !important;
+  max-width: 360px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: rgba(25, 25, 35, 0.92);
+  color: #fff;
+  font: 500 13px/1.45 "Malgun Gothic", sans-serif;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  opacity: 0; transform: translateY(8px);
+  transition: opacity .2s, transform .2s;
+  pointer-events: none;
+}
+#mto-toast.mto-show { opacity: 1; transform: none; }
+
+#mto-root .mto-mark {
+  position: absolute;
+  width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  background: #e5484d; color: #fff;
+  font: 700 12px/22px "Malgun Gothic", sans-serif;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(0,0,0,.35);
+  pointer-events: none;
+}
+.mto-below {
+  all: initial;
+  display: block !important;
+  box-sizing: border-box;
+  margin: 8px auto 18px !important;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #1e1e28;
+  color: #f2f2f2;
+  font: 500 16px/1.6 "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  text-align: left;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.mto-below .mto-line { display: flex; gap: 8px; padding: 3px 0; cursor: pointer; }
+.mto-below .mto-line.mto-orig { color: #b8c4ff; }
+.mto-below .mto-num { color: #ff8a8e; font-weight: 700; flex: none; }
+html.mto-hidden .mto-below { display: none !important; }
