@@ -165,6 +165,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        load(); // 앱이 자동으로 바꾼 모델 이름 등을 다시 불러옴
         refreshButton();
     }
 

@@ -58,9 +58,22 @@ public final class Translator {
         bmp.compress(Bitmap.CompressFormat.JPEG, 85, bos);
         String b64 = Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP);
         String prompt = buildPrompt(p.getBoolean(Prefs.SFX, false), p.getString(Prefs.MEMO, ""));
-        String text = Prefs.isClaude(p)
-                ? callClaude(key.trim(), Prefs.model(p), b64, prompt)
-                : callGemini(key.trim(), Prefs.model(p), b64, prompt);
+        String text;
+        if (Prefs.isClaude(p)) {
+            text = callClaude(key.trim(), Prefs.model(p), b64, prompt);
+        } else {
+            try {
+                text = callGemini(key.trim(), Prefs.model(p), b64, prompt);
+            } catch (Exception e) {
+                // 모델 이름이 없어졌거나 막힌 경우: 내 키로 쓸 수 있는 최신 Flash 모델을 찾아 저장하고 다시 시도
+                String m = String.valueOf(e.getMessage()).toLowerCase();
+                if (!m.contains("model")) throw e;
+                String picked = pickGeminiModel(key.trim(), Prefs.model(p));
+                if (picked == null) throw e;
+                p.edit().putString(Prefs.GEMINI_MODEL, picked).apply();
+                text = callGemini(key.trim(), picked, b64, prompt);
+            }
+        }
         return parse(text);
     }
 
@@ -84,6 +97,47 @@ public final class Translator {
         StringBuilder sb = new StringBuilder();
         if (ps != null) for (int i = 0; i < ps.length(); i++) sb.append(ps.getJSONObject(i).optString("text", ""));
         return sb.toString();
+    }
+
+    /** 키로 쓸 수 있는 모델 목록에서 가장 새로운 일반 Flash 모델을 고름. */
+    static String pickGeminiModel(String key, String failed) throws Exception {
+        HttpURLConnection con = (HttpURLConnection) new URL(
+                "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000&key="
+                        + URLEncoder.encode(key, "UTF-8")).openConnection();
+        con.setConnectTimeout(15000);
+        con.setReadTimeout(30000);
+        int code = con.getResponseCode();
+        String resp = readAll(code >= 400 ? con.getErrorStream() : con.getInputStream());
+        con.disconnect();
+        if (code >= 400) return null;
+        JSONArray models = new JSONObject(resp).optJSONArray("models");
+        if (models == null) return null;
+        String best = null;
+        String bestKey = "";
+        for (int i = 0; i < models.length(); i++) {
+            JSONObject mo = models.getJSONObject(i);
+            String name = mo.optString("name", "").replace("models/", "");
+            String n = name.toLowerCase();
+            JSONArray methods = mo.optJSONArray("supportedGenerationMethods");
+            if (methods == null || !methods.toString().contains("generateContent")) continue;
+            if (!n.startsWith("gemini") || !n.contains("flash")) continue;
+            if (n.matches(".*(lite|tts|image|live|audio|embedding|robotics|exp|preview|thinking).*")) continue;
+            if (name.equals(failed)) continue;
+            String k = versionKey(n);
+            if (best == null || k.compareTo(bestKey) > 0) { best = name; bestKey = k; }
+        }
+        return best;
+    }
+
+    // "gemini-3.8-flash" → 비교용 문자열 (버전이 클수록 큼)
+    private static String versionKey(String n) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("gemini-(\\d+)(?:\\.(\\d+))?").matcher(n);
+        if (!m.find()) return "000000";
+        int major = Integer.parseInt(m.group(1));
+        int minor = m.group(2) == null ? 0 : Integer.parseInt(m.group(2));
+        // 숫자 접미사(-001 등)가 없는 기본 이름을 약간 우선
+        int plain = n.matches(".*-\\d{3}$") ? 0 : 1;
+        return String.format(java.util.Locale.ROOT, "%03d%03d%d", major, minor, plain);
     }
 
     private static String callClaude(String key, String model, String b64, String prompt) throws Exception {
